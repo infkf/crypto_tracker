@@ -1,33 +1,121 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../utils/api';
 import './NotificationSettings.css';
 
 function NotificationSettings({ permission, onRequestPermission }) {
   const [channels, setChannels] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [telegramStatus, setTelegramStatus] = useState(null);
+  const [telegramLoading, setTelegramLoading] = useState(true);
+  const [telegramError, setTelegramError] = useState('');
+  const [authInProgress, setAuthInProgress] = useState(false);
 
   useEffect(() => {
     loadChannels();
+    loadTelegramStatus();
+    injectTelegramScript();
   }, []);
 
-  const loadChannels = async () => {
+  const loadChannels = useCallback(async () => {
     try {
       const response = await api.get('/api/notification_channels');
       const data = await response.json();
       setChannels(data.channels);
-      setLoading(false);
     } catch (error) {
       console.error('Error loading channels:', error);
+    } finally {
       setLoading(false);
+    }
+  }, []);
+
+  const loadTelegramStatus = useCallback(async () => {
+    try {
+      setTelegramLoading(true);
+      const response = await api.get('/api/telegram');
+      const data = await response.json();
+      setTelegramStatus(data);
+      setTelegramError(data.error || '');
+    } catch (error) {
+      console.error('Error loading Telegram status:', error);
+      setTelegramError('Unable to load Telegram status. Check TELEGRAM_BOT_TOKEN configuration.');
+    } finally {
+      setTelegramLoading(false);
+    }
+  }, []);
+
+  const injectTelegramScript = () => {
+    if (window.Telegram && window.Telegram.Login) {
+      return;
+    }
+
+    if (document.querySelector('script[data-telegram-widget]')) {
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://telegram.org/js/telegram-widget.js?22';
+    script.async = true;
+    script.setAttribute('data-telegram-widget', 'true');
+    document.body.appendChild(script);
+  };
+
+  const handleToggle = async (channel) => {
+    try {
+      if (channel.channel_type === 'telegram' && !(telegramStatus && telegramStatus.connected)) {
+        setTelegramError('Connect Telegram before enabling this channel.');
+        return;
+      }
+
+      await api.post(`/api/notification_channels/${channel.id}/toggle`, {});
+      await loadChannels();
+    } catch (error) {
+      console.error('Error toggling channel:', error);
     }
   };
 
-  const handleToggle = async (id) => {
+  const handleTelegramConnect = () => {
+    if (!telegramStatus || !telegramStatus.bot_id) {
+      setTelegramError('Telegram bot information is unavailable.');
+      return;
+    }
+
+    if (!(window.Telegram && window.Telegram.Login && window.Telegram.Login.auth)) {
+      setTelegramError('Telegram login script not loaded yet. Please try again in a moment.');
+      return;
+    }
+
+    setTelegramError('');
+    setAuthInProgress(true);
+
+    window.Telegram.Login.auth({
+      bot_id: telegramStatus.bot_id,
+      request_access: 'write'
+    }, async (data) => {
+      try {
+        const response = await api.post('/api/telegram', { telegram: data });
+        const payload = await response.json();
+        setTelegramStatus(payload);
+        setTelegramError(payload.error || '');
+        await loadChannels();
+      } catch (error) {
+        console.error('Error connecting Telegram:', error);
+        setTelegramError('Failed to connect Telegram. Please try again.');
+      } finally {
+        setAuthInProgress(false);
+      }
+    });
+  };
+
+  const handleTelegramDisconnect = async () => {
     try {
-      await api.post(`/api/notification_channels/${id}/toggle`, {});
-      loadChannels();
+      setTelegramError('');
+      const response = await api.delete('/api/telegram');
+      const payload = await response.json();
+      setTelegramStatus(payload);
+      await loadChannels();
     } catch (error) {
-      console.error('Error toggling channel:', error);
+      console.error('Error disconnecting Telegram:', error);
+      setTelegramError('Failed to disconnect Telegram.');
     }
   };
 
@@ -55,9 +143,51 @@ function NotificationSettings({ permission, onRequestPermission }) {
       browser: 'Receive real-time notifications in your browser',
       log: 'Write alert triggers to a log file',
       email: 'Send email notifications (coming soon)',
-      telegram: 'Send messages via Telegram bot (coming soon)'
+      telegram: 'Send alert messages through your Telegram bot'
     };
     return descriptions[type] || 'Unknown notification type';
+  };
+
+  const renderTelegramConfig = () => {
+    if (telegramLoading) {
+      return <div className="channel-config warning">Checking Telegram connection…</div>;
+    }
+
+    if (telegramError) {
+      return <div className="channel-config error">{telegramError}</div>;
+    }
+
+    if (!telegramStatus || !telegramStatus.connected) {
+      return (
+        <div className="telegram-actions">
+          <p>Connect your Telegram account to receive alerts via bot messages.</p>
+          <button
+            className="btn btn-telegram"
+            onClick={handleTelegramConnect}
+            disabled={authInProgress}
+          >
+            {authInProgress ? 'Connecting…' : 'Connect Telegram'}
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="telegram-actions connected">
+        <div className="telegram-details">
+          <p>Connected as <strong>@{telegramStatus.username || 'user'}</strong></p>
+          <p>Chat ID: <code>{telegramStatus.chat_id}</code></p>
+          {telegramStatus.connected_at && (
+            <p className="connected-at">Connected on {new Date(telegramStatus.connected_at).toLocaleString()}</p>
+          )}
+        </div>
+        <div className="telegram-buttons">
+          <button className="btn btn-secondary" onClick={handleTelegramDisconnect}>
+            Disconnect
+          </button>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -113,6 +243,7 @@ function NotificationSettings({ permission, onRequestPermission }) {
                       📁 Log file: <code>{channel.config.log_path}</code>
                     </div>
                   )}
+                  {channel.channel_type === 'telegram' && renderTelegramConfig()}
                 </div>
               </div>
 
@@ -121,7 +252,8 @@ function NotificationSettings({ permission, onRequestPermission }) {
                   <input
                     type="checkbox"
                     checked={channel.enabled}
-                    onChange={() => handleToggle(channel.id)}
+                    onChange={() => handleToggle(channel)}
+                    disabled={channel.channel_type === 'telegram' && !(telegramStatus && telegramStatus.connected)}
                   />
                   <span className="toggle-slider"></span>
                 </label>
@@ -175,4 +307,3 @@ end`}
 }
 
 export default NotificationSettings;
-

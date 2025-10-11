@@ -21,8 +21,7 @@ class NotificationChannel < ApplicationRecord
       # Future implementation
       raise NotImplementedError, "Email provider not yet implemented"
     when "telegram"
-      # Future implementation
-      raise NotImplementedError, "Telegram provider not yet implemented"
+      Notifications::TelegramProvider.new(self)
     else
       raise ArgumentError, "Unknown channel type: #{channel_type}"
     end
@@ -48,7 +47,7 @@ class NotificationChannel < ApplicationRecord
       end
     when "telegram"
       # Telegram needs chat_id
-      if config["chat_id"].blank?
+      if enabled? && config["chat_id"].blank?
         errors.add(:config, "must include 'chat_id' for telegram channels")
       end
     end
