@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+
+set -e
+
+echo "🚀 Setting up Crypto Alert Service..."
+echo ""
+
+# Check if Bun is installed
+if ! command -v bun &> /dev/null
+then
+    echo "❌ Bun is not installed!"
+    echo "📦 Install Bun from: https://bun.sh"
+    echo "   Run: curl -fsSL https://bun.sh/install | bash"
+    exit 1
+fi
+echo "✅ Bun found: $(bun --version)"
+
+# Check if Redis is running
+if ! redis-cli ping > /dev/null 2>&1; then
+    echo "❌ Redis is not running!"
+    echo "📦 Please start Redis:"
+    echo "   MacOS: brew services start redis"
+    echo "   Linux: sudo systemctl start redis"
+    echo "   Or run: redis-server"
+    exit 1
+fi
+echo "✅ Redis is running"
+
+# Check if PostgreSQL is accessible
+if ! psql -U postgres -c '\q' 2>/dev/null && ! psql -c '\q' 2>/dev/null; then
+    echo "⚠️  Warning: Cannot connect to PostgreSQL"
+    echo "   Make sure PostgreSQL is running and accessible"
+    echo "   Continuing anyway..."
+else
+    echo "✅ PostgreSQL is accessible"
+fi
+
+echo ""
+echo "📦 Installing Ruby dependencies..."
+bundle install
+
+echo ""
+echo "📦 Installing JavaScript dependencies..."
+bun install
+
+echo ""
+echo "🗄️  Setting up database..."
+rails db:create || echo "Database might already exist"
+rails db:migrate
+rails db:seed
+
+echo ""
+echo "🔨 Building frontend assets..."
+bun run build
+bun run build:css
+
+echo ""
+echo "✅ Setup complete!"
+echo ""
+echo "To start the application, run:"
+echo "  ./bin/dev"
+echo ""
+echo "This will start:"
+echo "  - Rails server (http://localhost:3000)"
+echo "  - Bun asset watchers"
+echo "  - Sidekiq worker"
+echo "  - Binance WebSocket client"
+echo ""
+echo "Make sure Redis is running before starting!"
+echo ""
+echo "Happy tracking! 📊"
+

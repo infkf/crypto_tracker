@@ -13,6 +13,16 @@ gem "jsbundling-rails"
 # Build JSON APIs with ease [https://github.com/rails/jbuilder]
 gem "jbuilder"
 
+# Background job processing with Sidekiq
+gem "sidekiq", "~> 7.0"
+
+# Redis for Action Cable and Sidekiq
+gem "redis", "~> 5.0"
+
+# WebSocket client for Binance API
+gem "faye-websocket"
+gem "eventmachine"
+
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"
 
@@ -45,6 +55,14 @@ group :development, :test do
 
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
   gem "rubocop-rails-omakase", require: false
+
+  # RSpec testing framework
+  gem "rspec-rails", "~> 6.1"
+  gem "factory_bot_rails", "~> 6.4"
+  gem "faker", "~> 3.2"
+  
+  # Test coverage
+  gem "simplecov", "~> 0.22", require: false
 end
 
 group :development do
@@ -53,7 +71,8 @@ group :development do
 end
 
 group :test do
-  # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
-  gem "capybara"
-  gem "selenium-webdriver"
+  # RSpec matchers and helpers
+  gem "shoulda-matchers", "~> 6.0"
+  gem "database_cleaner-active_record", "~> 2.1"
+  gem "webmock", "~> 3.19"
 end

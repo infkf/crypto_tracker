@@ -1,0 +1,26 @@
+# Available cryptocurrency symbols for alerts
+# Format: SYMBOL (e.g., BTCUSDT = Bitcoin/USDT pair on Binance)
+
+available_symbols:
+  - BTCUSDT
+  - ETHUSDT
+  - BNBUSDT
+  - ADAUSDT
+  - SOLUSDT
+  - XRPUSDT
+  - DOTUSDT
+  - MATICUSDT
+  - LINKUSDT
+  - AVAXUSDT
+  - UNIUSDT
+  - ATOMUSDT
+  - LTCUSDT
+  - DOGEUSDT
+  - SHIBUSDT
+  - TRXUSDT
+  - ARBUSDT
+  - OPUSDT
+
+# Add more symbols as needed
+# Find all available symbols at: https://api.binance.com/api/v3/exchangeInfo
+
