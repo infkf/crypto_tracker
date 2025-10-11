@@ -1,0 +1,4 @@
+# This file is used by asdf version manager
+# Install asdf from https://asdf-vm.com/
+ruby 3.3.0
+

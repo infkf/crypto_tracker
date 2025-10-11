@@ -1,0 +1,11 @@
+---
+:queues:
+  - default
+  - websocket
+  - alerts
+  - notifications
+
+:max_retries: 3
+
+:timeout: 30
+

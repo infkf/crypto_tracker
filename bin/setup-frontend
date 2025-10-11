@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+
+# Frontend setup script for Crypto Tracker
+
+echo "🔧 Setting up frontend..."
+
+# Check if Bun is installed
+if ! command -v bun &> /dev/null
+then
+    echo "❌ Bun is not installed!"
+    echo "📦 Install Bun from: https://bun.sh"
+    echo "   Run: curl -fsSL https://bun.sh/install | bash"
+    exit 1
+fi
+
+echo "✅ Bun found: $(bun --version)"
+
+# Install dependencies
+echo "📦 Installing JavaScript dependencies..."
+bun install
+
+# Create builds directory
+echo "📁 Creating builds directory..."
+mkdir -p app/assets/builds
+
+# Build assets once
+echo "🔨 Building assets..."
+bun run build
+bun run build:css
+
+echo "✅ Frontend setup complete!"
+echo ""
+echo "To start development server, run:"
+echo "  ./bin/dev"
+

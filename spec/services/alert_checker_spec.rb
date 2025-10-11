@@ -1,0 +1,71 @@
+require 'rails_helper'
+
+RSpec.describe AlertChecker do
+  let(:symbol) { 'BTCUSDT' }
+  let(:current_price) { 45100.0 }
+
+  describe '.check' do
+    context 'when alert should trigger' do
+      let!(:alert) { create(:alert, symbol: symbol, threshold_price: 45000, direction: 'up', last_price: 44000, enabled: true) }
+
+      it 'records the trigger' do
+        expect {
+          AlertChecker.check(symbol, current_price)
+        }.to change { alert.alert_triggers.count }.by(1)
+      end
+
+      it 'updates last_triggered_at' do
+        AlertChecker.check(symbol, current_price)
+        expect(alert.reload.last_triggered_at).to be_present
+      end
+
+      it 'disables the alert' do
+        AlertChecker.check(symbol, current_price)
+        expect(alert.reload.enabled).to be false
+      end
+    end
+
+    context 'when alert should not trigger' do
+      let!(:alert) { create(:alert, symbol: symbol, threshold_price: 45000, direction: 'up', last_price: 44000, enabled: true) }
+      let(:below_threshold) { 44500.0 }
+
+      it 'does not create trigger' do
+        expect {
+          AlertChecker.check(symbol, below_threshold)
+        }.not_to change { alert.alert_triggers.count }
+      end
+
+      it 'updates last_price' do
+        AlertChecker.check(symbol, below_threshold)
+        expect(alert.reload.last_price).to eq(below_threshold)
+      end
+    end
+
+    context 'when alert is disabled' do
+      let!(:alert) { create(:alert, :disabled, symbol: symbol) }
+
+      it 'does not check the alert' do
+        expect {
+          AlertChecker.check(symbol, current_price)
+        }.not_to change { alert.alert_triggers.count }
+      end
+    end
+
+    context 'with concurrent checks (race condition)' do
+      let!(:alert) { create(:alert, symbol: symbol, threshold_price: 45000, direction: 'up', last_price: 44000, enabled: true) }
+
+      it 'only triggers once with database locking' do
+        # Simulate concurrent checks
+        threads = 3.times.map do
+          Thread.new { AlertChecker.check(symbol, current_price) }
+        end
+        threads.each(&:join)
+
+        # Should only create one trigger due to locking + auto-disable
+        expect(alert.alert_triggers.count).to eq(1)
+        expect(alert.reload.enabled).to be false
+      end
+    end
+  end
+end
+
