@@ -103,6 +103,7 @@ Price: $51k → crosses up again → trigger (after cooldown)
 - `config/symbols.yml` - Available trading pairs
 - Redis: `ENV['REDIS_URL']` (default: localhost:6379)
 - Database: `config/database.yml`
+- Telegram Bot: set `TELEGRAM_BOT_TOKEN` in `.env` (BotFather token)
 
 ## Development
 
@@ -154,3 +155,10 @@ bundle exec rspec # Run tests
    ```
 
 3. Seed: `NotificationChannel.create!(channel_type: 'my_provider', name: 'My Service')`
+
+## Telegram Notifications
+
+1. Create a bot via [@BotFather](https://t.me/BotFather) and copy the token.
+2. Set `TELEGRAM_BOT_TOKEN` in your environment or `.env` file before starting the app.
+3. Visit the **Notification Settings** tab and use **Connect Telegram** to authorize the bot.
+4. After authorization a chat ID is stored and the Telegram channel is enabled automatically.

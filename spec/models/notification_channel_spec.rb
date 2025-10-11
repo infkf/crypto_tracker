@@ -29,8 +29,13 @@ RSpec.describe NotificationChannel, type: :model do
         expect(channel).to be_valid
       end
 
-      it 'validates telegram channel requires chat_id' do
-        channel = build(:notification_channel, channel_type: 'telegram', config: {})
+      it 'allows disabled telegram channel without chat_id' do
+        channel = build(:notification_channel, channel_type: 'telegram', config: {}, enabled: false)
+        expect(channel).to be_valid
+      end
+
+      it 'validates enabled telegram channel requires chat_id' do
+        channel = build(:notification_channel, channel_type: 'telegram', config: {}, enabled: true)
         expect(channel).not_to be_valid
         expect(channel.errors[:config]).to include("must include 'chat_id' for telegram channels")
       end
@@ -87,9 +92,9 @@ RSpec.describe NotificationChannel, type: :model do
       expect { channel.provider }.to raise_error(NotImplementedError, /Email provider not yet implemented/)
     end
 
-    it 'raises NotImplementedError for telegram channel' do
+    it 'returns TelegramProvider for telegram channel' do
       channel = create(:notification_channel, :telegram_channel)
-      expect { channel.provider }.to raise_error(NotImplementedError, /Telegram provider not yet implemented/)
+      expect(channel.provider).to be_a(Notifications::TelegramProvider)
     end
 
     it 'raises ArgumentError for unknown channel type' do

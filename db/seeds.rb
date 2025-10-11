@@ -28,5 +28,18 @@ else
   puts "✓ Log notification channel already exists"
 end
 
+# Telegram notification channel
+unless ::NotificationChannel.exists?(channel_type: 'telegram')
+  telegram_channel = ::NotificationChannel.create!(
+    channel_type: 'telegram',
+    name: 'Telegram Notifications',
+    config: {},
+    enabled: false
+  )
+  puts "✓ Telegram notification channel created: #{telegram_channel.name} (disabled until connected)"
+else
+  puts "✓ Telegram notification channel already exists"
+end
+
 puts "\n✓ Seed data loaded successfully!"
 puts "You can now create alerts and receive notifications."

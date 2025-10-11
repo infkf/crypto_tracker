@@ -19,6 +19,8 @@ Rails.application.routes.draw do
       end
     end
 
+    resource :telegram, only: [ :show, :create, :destroy ], controller: "telegram"
+
     resources :prices, only: [ :index, :show ]
     resources :symbols, only: [ :index ]
   end
