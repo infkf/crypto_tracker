@@ -2,5 +2,4 @@ web: bin/rails server -p 3000
 js: bun build ./app/javascript/index.jsx --outdir ./app/assets/builds --outfile index.js --watch
 css: bun build ./app/javascript/index.css --outdir ./app/assets/builds --outfile index.css --watch
 worker: bundle exec sidekiq -C config/sidekiq.yml
-ws: bundle exec ruby lib/binance_websocket_client.rb
 
