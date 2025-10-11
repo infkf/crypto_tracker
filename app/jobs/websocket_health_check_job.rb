@@ -10,9 +10,9 @@ class WebsocketHealthCheckJob < ApplicationJob
     last_heartbeat_time = last_heartbeat ? Time.at(last_heartbeat.to_i) : nil
     pid = redis.get("websocket:pid")
 
-    # If no heartbeat in last 90 seconds, WebSocket process is likely dead
+    # If no heartbeat in last 90 seconds, WebSocket worker is likely down
     if last_heartbeat_time.nil? || (Time.now - last_heartbeat_time) > 90
-      Rails.logger.error "WebSocket process is down! Last heartbeat: #{last_heartbeat_time || 'never'}"
+      Rails.logger.error "WebSocket worker is down! Last heartbeat: #{last_heartbeat_time || 'never'}"
 
       # Publish unhealthy status
       redis.publish("websocket:health", {
@@ -22,14 +22,7 @@ class WebsocketHealthCheckJob < ApplicationJob
         pid: pid
       }.to_json)
 
-      # Attempt to restart the process if we have a PID and it's stale
-      if pid && process_exists?(pid.to_i)
-        Rails.logger.warn "WebSocket process #{pid} exists but not responding, killing it"
-        kill_process(pid.to_i)
-      end
-
-      # Note: Foreman will automatically restart the process after it's killed
-      # The ws: line in Procfile.dev handles this
+      BinancePriceStreamWorker.ensure_running
     else
       Rails.logger.debug "WebSocket is healthy (heartbeat #{(Time.now - last_heartbeat_time).to_i}s ago)"
       redis.publish("websocket:health", {
@@ -53,21 +46,4 @@ class WebsocketHealthCheckJob < ApplicationJob
     WebsocketHealthCheckJob.set(wait: 30.seconds).perform_later
   end
 
-  private
-
-  def process_exists?(pid)
-    Process.kill(0, pid)
-    true
-  rescue Errno::ESRCH
-    false
-  rescue Errno::EPERM
-    true # Process exists but we don't have permission
-  end
-
-  def kill_process(pid)
-    Process.kill("TERM", pid)
-    Rails.logger.info "Sent TERM signal to WebSocket process #{pid}"
-  rescue => e
-    Rails.logger.error "Failed to kill process #{pid}: #{e.message}"
-  end
 end

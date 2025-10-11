@@ -22,16 +22,16 @@ Visit http://localhost:3000
 
 ### Process Model
 - **Puma**: Rails web server
-- **Sidekiq**: Background jobs + price subscriber
-- **EventMachine**: Binance WebSocket client
+- **Sidekiq**: Background jobs + Binance WebSocket consumer
 - **Bun** (dev only): Asset watchers (JS/CSS)
 
 ### Data Flow
 ```
-Binance WebSocket → Redis Pub/Sub → PriceUpdateSubscriber
-                                    ├→ Cache prices (Redis)
-                                    ├→ Broadcast (Action Cable)
-                                    └→ Check alerts → Notify
+Binance WebSocket → BinancePriceStreamWorker (Sidekiq)
+                                    └→ PriceUpdateProcessor
+                                         ├→ Cache prices (Redis)
+                                         ├→ Broadcast (Action Cable)
+                                         └→ Check alerts → Notify
 ```
 
 ### Components
@@ -42,7 +42,8 @@ Binance WebSocket → Redis Pub/Sub → PriceUpdateSubscriber
 - `AlertTrigger`: Trigger history
 
 **Services**
-- `PriceUpdateSubscriber`: Redis subscriber (runs in Sidekiq)
+- `BinancePriceStream`: WebSocket consumer supervised by Sidekiq
+- `PriceUpdateProcessor`: Cache + broadcast pipeline
 - `PriceFetcher`: API fallback with timeout/stale cache
 - `AlertChecker`: Crossing detection with 5s cooldown
 - `NotificationDispatcher`: Multi-channel delivery
@@ -118,9 +119,8 @@ bundle exec rspec # Run tests
 1. Pre-compile assets: `bun build`
 2. Run migrations: `rails db:migrate`
 3. Start processes:
-   - `bundle exec puma -C config/puma.rb`
-   - `bundle exec sidekiq -C config/sidekiq.yml`
-   - `bundle exec ruby lib/binance_websocket_client.rb`
+- `bundle exec puma -C config/puma.rb`
+- `bundle exec sidekiq -C config/sidekiq.yml`
 
 ## Testing
 
@@ -157,8 +157,7 @@ bundle exec rspec # Run tests
 
 ## Known Issues
 
-- 5-process architecture (can consolidate to 2 in production)
-- Custom EventMachine WebSocket client (250+ LOC)
+- Custom WebSocket client still relies on EventMachine
 - Health check job restart mechanism (brittle)
 
 See inline comments for technical debt details.
