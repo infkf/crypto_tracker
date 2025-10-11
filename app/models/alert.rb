@@ -6,18 +6,18 @@ class Alert < ApplicationRecord
   validates :symbol, presence: true, format: { with: /\A[A-Z]+\z/, message: "must be uppercase letters only" }
   validates :threshold_price, presence: true, numericality: { greater_than: 0 }
   validates :direction, presence: true, inclusion: { in: DIRECTIONS }
-  validates :enabled, inclusion: { in: [true, false] }
-  
+  validates :enabled, inclusion: { in: [ true, false ] }
+
   # Unique constraint: cannot have duplicate alerts with same symbol, threshold, and direction
-  validates :symbol, uniqueness: { scope: [:threshold_price, :direction], message: "alert with this threshold and direction already exists" }
+  validates :symbol, uniqueness: { scope: [ :threshold_price, :direction ], message: "alert with this threshold and direction already exists" }
 
   scope :enabled, -> { where(enabled: true) }
   scope :for_symbol, ->(symbol) { where(symbol: symbol.upcase) }
-  scope :up_direction, -> { where(direction: 'up') }
-  scope :down_direction, -> { where(direction: 'down') }
+  scope :up_direction, -> { where(direction: "up") }
+  scope :down_direction, -> { where(direction: "down") }
 
   before_validation :normalize_symbol
-  after_commit :notify_websocket_of_symbol_change, on: [:create, :destroy]
+  after_commit :notify_websocket_of_symbol_change, on: [ :create, :destroy ]
   after_commit :notify_websocket_if_symbol_affected, on: :update
   after_destroy :cleanup_redis_keys
 
@@ -26,7 +26,7 @@ class Alert < ApplicationRecord
   def should_trigger?(current_price)
     return false unless enabled?
     return false if current_price.nil?
-    
+
     # Prevent rapid-fire duplicate triggers (idempotency)
     # Don't trigger again if triggered in the last 5 seconds
     if last_triggered_at && (Time.current - last_triggered_at) < 5
@@ -40,11 +40,11 @@ class Alert < ApplicationRecord
     return false if cached_last_price.nil?
 
     case direction
-    when 'up'
+    when "up"
       # Alert triggers when price goes UP and crosses threshold from below
       # last_price was below threshold, current_price is at or above threshold
       cached_last_price < threshold_price && current_price >= threshold_price
-    when 'down'
+    when "down"
       # Alert triggers when price goes DOWN and crosses threshold from above
       # last_price was above threshold, current_price is at or below threshold
       cached_last_price > threshold_price && current_price <= threshold_price
@@ -57,11 +57,11 @@ class Alert < ApplicationRecord
   # Automatically disables the alert after triggering
   def record_trigger!(price)
     update!(
-      last_triggered_at: Time.current, 
+      last_triggered_at: Time.current,
       last_price: price,
       enabled: false  # Auto-disable after trigger
     )
-    alert_triggers.create!(triggered_at: Time.current, price: price, notification_status: 'pending')
+    alert_triggers.create!(triggered_at: Time.current, price: price, notification_status: "pending")
   end
 
   # Update the last known price in Redis (in-memory cache)
@@ -134,4 +134,3 @@ class Alert < ApplicationRecord
     Rails.logger.error "Failed to cleanup Redis keys for alert #{id}: #{e.message}"
   end
 end
-

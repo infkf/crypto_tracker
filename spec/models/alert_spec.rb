@@ -19,7 +19,7 @@ RSpec.describe Alert, type: :model do
     it 'validates uniqueness of symbol, threshold_price, and direction' do
       create(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'up')
       duplicate = build(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'up')
-      
+
       expect(duplicate).not_to be_valid
       expect(duplicate.errors[:symbol]).to be_present
     end
@@ -239,7 +239,7 @@ RSpec.describe Alert, type: :model do
     context 'on update' do
       it 'notifies WebSocket when symbol changes' do
         alert = create(:alert, symbol: 'BTCUSDT', enabled: true)
-        
+
         expect(redis).to receive(:publish).with("websocket:reload", "alert_changed")
 
         alert.update(symbol: 'ETHUSDT')
@@ -247,7 +247,7 @@ RSpec.describe Alert, type: :model do
 
       it 'notifies WebSocket when enabled status changes' do
         alert = create(:alert, symbol: 'BTCUSDT', enabled: true)
-        
+
         expect(redis).to receive(:publish).with("websocket:reload", "alert_changed")
 
         alert.update(enabled: false)
@@ -255,7 +255,7 @@ RSpec.describe Alert, type: :model do
 
       it 'does NOT notify WebSocket when only last_triggered_at changes' do
         alert = create(:alert)
-        
+
         expect(redis).not_to receive(:publish).with("websocket:reload", "alert_changed")
 
         alert.update(last_triggered_at: Time.current)
@@ -263,7 +263,7 @@ RSpec.describe Alert, type: :model do
 
       it 'does NOT notify WebSocket when only threshold_price changes' do
         alert = create(:alert)
-        
+
         expect(redis).not_to receive(:publish).with("websocket:reload", "alert_changed")
 
         alert.update(threshold_price: 50000)
@@ -271,7 +271,7 @@ RSpec.describe Alert, type: :model do
 
       it 'does NOT notify WebSocket when only last_price changes' do
         alert = create(:alert)
-        
+
         expect(redis).not_to receive(:publish).with("websocket:reload", "alert_changed")
 
         alert.update(last_price: 50000)
@@ -281,7 +281,7 @@ RSpec.describe Alert, type: :model do
     context 'on destroy' do
       it 'notifies WebSocket client' do
         alert = create(:alert)
-        
+
         expect(redis).to receive(:publish).with("websocket:reload", "alert_changed")
 
         alert.destroy
@@ -291,11 +291,11 @@ RSpec.describe Alert, type: :model do
     context 'on update_last_price' do
       it 'does NOT trigger database commit or WebSocket notification' do
         alert = create(:alert)
-        
+
         # After creation, clear expectations and set new ones
         allow(redis).to receive(:get).and_return(nil)
         allow(redis).to receive(:setex)
-        
+
         # This should NOT trigger a WebSocket notification
         expect(redis).not_to receive(:publish).with("websocket:reload", "alert_changed")
 
@@ -311,4 +311,3 @@ RSpec.describe Alert, type: :model do
     end
   end
 end
-

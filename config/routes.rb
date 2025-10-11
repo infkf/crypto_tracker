@@ -12,15 +12,15 @@ Rails.application.routes.draw do
   # API routes
   namespace :api do
     resources :alerts
-    
+
     resources :notification_channels do
       member do
         post :toggle
       end
     end
-    
-    resources :prices, only: [:index, :show]
-    resources :symbols, only: [:index]
+
+    resources :prices, only: [ :index, :show ]
+    resources :symbols, only: [ :index ]
   end
 
   # React app

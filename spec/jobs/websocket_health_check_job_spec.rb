@@ -74,4 +74,3 @@ RSpec.describe WebsocketHealthCheckJob, type: :job do
     end
   end
 end
-

@@ -15,4 +15,3 @@ RSpec.describe PagesController, type: :request do
     end
   end
 end
-

@@ -13,6 +13,6 @@ class CreateAlerts < ActiveRecord::Migration[8.0]
 
     add_index :alerts, :symbol
     add_index :alerts, :enabled
-    add_index :alerts, [:symbol, :threshold_price, :direction], unique: true, name: 'index_alerts_unique_constraint'
+    add_index :alerts, [ :symbol, :threshold_price, :direction ], unique: true, name: 'index_alerts_unique_constraint'
   end
 end

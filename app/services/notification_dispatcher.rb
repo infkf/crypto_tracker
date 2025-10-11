@@ -2,7 +2,7 @@ class NotificationDispatcher
   # Dispatch notifications to all enabled channels
   def dispatch(alert, trigger)
     channels = NotificationChannel.enabled
-    
+
     if channels.empty?
       Rails.logger.warn "No enabled notification channels found"
       trigger.mark_as_failed!
@@ -10,13 +10,13 @@ class NotificationDispatcher
     end
 
     results = []
-    
+
     channels.each do |channel|
       begin
         provider = channel.provider
         success = provider.send_notification(alert, trigger)
         results << success
-        
+
         Rails.logger.info "Notification via #{channel.channel_type} (#{channel.name}): #{success ? 'SUCCESS' : 'FAILED'}"
       rescue => e
         Rails.logger.error "Error sending notification via #{channel.channel_type}: #{e.message}"
@@ -37,4 +37,3 @@ class NotificationDispatcher
     trigger.mark_as_failed! if trigger
   end
 end
-

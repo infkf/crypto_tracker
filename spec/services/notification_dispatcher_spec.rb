@@ -89,4 +89,3 @@ RSpec.describe NotificationDispatcher do
     end
   end
 end
-

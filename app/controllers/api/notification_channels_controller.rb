@@ -1,11 +1,11 @@
 module Api
   class NotificationChannelsController < ApplicationController
-    before_action :set_channel, only: [:show, :update, :destroy, :toggle]
+    before_action :set_channel, only: [ :show, :update, :destroy, :toggle ]
 
     # GET /api/notification_channels
     def index
       channels = NotificationChannel.order(created_at: :desc)
-      
+
       render json: {
         channels: channels.map { |channel| channel_json(channel) }
       }
@@ -53,7 +53,7 @@ module Api
     def set_channel
       @channel = NotificationChannel.find(params[:id])
     rescue ActiveRecord::RecordNotFound
-      render json: { error: 'Notification channel not found' }, status: :not_found
+      render json: { error: "Notification channel not found" }, status: :not_found
     end
 
     def channel_params
@@ -73,4 +73,3 @@ module Api
     end
   end
 end
-

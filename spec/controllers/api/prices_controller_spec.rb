@@ -6,7 +6,7 @@ RSpec.describe Api::PricesController, type: :request do
 
   before do
     allow(PriceFetcher).to receive(:new).and_return(fetcher)
-    
+
     # Allow Redis for alert callbacks
     allow(Redis).to receive(:new).and_return(redis)
     allow(redis).to receive(:publish)
@@ -28,8 +28,8 @@ RSpec.describe Api::PricesController, type: :request do
           cached: true,
           stale: false
         }
-        
-        allow(fetcher).to receive(:fetch_many).with(['BTCUSDT']).and_return([price_data])
+
+        allow(fetcher).to receive(:fetch_many).with([ 'BTCUSDT' ]).and_return([ price_data ])
 
         get '/api/prices'
 
@@ -43,7 +43,7 @@ RSpec.describe Api::PricesController, type: :request do
 
     context 'with no available prices' do
       it 'returns empty array' do
-        allow(fetcher).to receive(:fetch_many).with(['BTCUSDT']).and_return([])
+        allow(fetcher).to receive(:fetch_many).with([ 'BTCUSDT' ]).and_return([])
 
         get '/api/prices'
 
@@ -56,8 +56,8 @@ RSpec.describe Api::PricesController, type: :request do
     context 'with multiple symbols' do
       it 'fetches all symbols' do
         create(:alert, symbol: 'ETHUSDT')
-        
-        allow(fetcher).to receive(:fetch_many).with(['BTCUSDT', 'ETHUSDT']).and_return([
+
+        allow(fetcher).to receive(:fetch_many).with([ 'BTCUSDT', 'ETHUSDT' ]).and_return([
           { symbol: 'BTCUSDT', price: 45000.0, timestamp: Time.now.to_i, cached: true, stale: false },
           { symbol: 'ETHUSDT', price: 3000.0, timestamp: Time.now.to_i, cached: true, stale: false }
         ])
@@ -82,7 +82,7 @@ RSpec.describe Api::PricesController, type: :request do
           cached: true,
           stale: false
         }
-        
+
         allow(fetcher).to receive(:fetch).with('BTCUSDT').and_return(price_data)
 
         get '/api/prices/BTCUSDT'
@@ -103,7 +103,7 @@ RSpec.describe Api::PricesController, type: :request do
           cached: true,
           stale: true
         }
-        
+
         allow(fetcher).to receive(:fetch).with('BTCUSDT').and_return(price_data)
 
         get '/api/prices/BTCUSDT'
@@ -127,4 +127,3 @@ RSpec.describe Api::PricesController, type: :request do
     end
   end
 end
-

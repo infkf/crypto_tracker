@@ -74,10 +74,10 @@ class PriceUpdateSubscriber
     data = JSON.parse(message)
 
     # Ignore shutdown signals
-    return if data['type'] == 'shutdown'
+    return if data["type"] == "shutdown"
 
-    symbol = data['symbol']
-    price = data['price']
+    symbol = data["symbol"]
+    price = data["price"]
 
     return unless symbol && price
 
@@ -85,8 +85,8 @@ class PriceUpdateSubscriber
     ActionCable.server.broadcast("prices", {
       symbol: symbol,
       price: price,
-      timestamp: data['timestamp'],
-      data: data['data']
+      timestamp: data["timestamp"],
+      data: data["data"]
     })
 
     # Check alerts for this price update
@@ -98,4 +98,3 @@ class PriceUpdateSubscriber
     Rails.logger.error e.backtrace.join("\n")
   end
 end
-

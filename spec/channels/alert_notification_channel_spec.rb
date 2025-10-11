@@ -27,4 +27,3 @@ RSpec.describe AlertNotificationChannel, type: :channel do
     end
   end
 end
-

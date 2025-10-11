@@ -5,14 +5,14 @@ module Notifications
       return false unless available?
 
       begin
-        log_path = channel.config['log_path'] || Rails.root.join('log', 'alerts.log')
+        log_path = channel.config["log_path"] || Rails.root.join("log", "alerts.log")
         notification_data = format_message(alert, trigger)
-        
+
         # Ensure directory exists
         FileUtils.mkdir_p(File.dirname(log_path))
-        
+
         # Write to log file
-        File.open(log_path, 'a') do |f|
+        File.open(log_path, "a") do |f|
           f.puts "[#{Time.current.iso8601}] #{notification_data[:message]}"
           f.puts "  Alert ID: #{notification_data[:alert_id]}"
           f.puts "  Threshold: $#{notification_data[:threshold]}"
@@ -30,4 +30,3 @@ module Notifications
     end
   end
 end
-

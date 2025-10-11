@@ -20,8 +20,8 @@ module Notifications
     protected
 
     def format_message(alert, trigger)
-      direction_emoji = alert.direction == 'up' ? '📈' : '📉'
-      
+      direction_emoji = alert.direction == "up" ? "📈" : "📉"
+
       {
         title: "#{direction_emoji} Crypto Alert: #{alert.symbol}",
         message: "#{alert.symbol} crossed #{alert.direction.upcase} through $#{alert.threshold_price}. Current price: $#{trigger.price}",
@@ -44,4 +44,3 @@ module Notifications
     end
   end
 end
-

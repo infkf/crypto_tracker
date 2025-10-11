@@ -89,4 +89,3 @@ RSpec.describe AlertChecker do
     end
   end
 end
-

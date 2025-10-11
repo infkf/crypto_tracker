@@ -1,11 +1,11 @@
 module Api
   class AlertsController < ApplicationController
-    before_action :set_alert, only: [:show, :update, :destroy]
+    before_action :set_alert, only: [ :show, :update, :destroy ]
 
     # GET /api/alerts
     def index
       alerts = Alert.order(created_at: :desc).includes(:alert_triggers)
-      
+
       render json: {
         alerts: alerts.map { |alert| alert_json(alert) }
       }
@@ -47,7 +47,7 @@ module Api
     def set_alert
       @alert = Alert.find(params[:id])
     rescue ActiveRecord::RecordNotFound
-      render json: { error: 'Alert not found' }, status: :not_found
+      render json: { error: "Alert not found" }, status: :not_found
     end
 
     def alert_params
@@ -80,4 +80,3 @@ module Api
     end
   end
 end
-

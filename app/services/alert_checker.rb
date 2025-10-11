@@ -6,7 +6,7 @@ class AlertChecker
 
   def check(symbol, price)
     alerts = Alert.enabled.for_symbol(symbol)
-    
+
     alerts.each do |alert|
       check_alert(alert, price)
     end
@@ -19,10 +19,10 @@ class AlertChecker
     Alert.transaction do
       alert.lock!
       alert.reload
-      
+
       if alert.should_trigger?(current_price)
         Rails.logger.info "Alert triggered: #{alert.symbol} #{alert.direction} #{alert.threshold_price} (current: #{current_price})"
-        
+
         trigger = alert.record_trigger!(current_price)
         NotificationDispatcher.new.dispatch(alert, trigger)
       else
@@ -33,4 +33,3 @@ class AlertChecker
     Rails.logger.error "Error checking alert #{alert.id}: #{e.message}"
   end
 end
-

@@ -38,4 +38,3 @@ RSpec.describe Notifications::BrowserProvider do
     end
   end
 end
-

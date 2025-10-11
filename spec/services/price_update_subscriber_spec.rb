@@ -136,4 +136,3 @@ RSpec.describe PriceUpdateSubscriber do
     end
   end
 end
-

@@ -2,7 +2,7 @@ class PriceChannel < ApplicationCable::Channel
   def subscribed
     # Subscribe to general prices stream
     stream_from "prices"
-    
+
     # If a specific symbol is requested, subscribe to that too
     if params[:symbol].present?
       symbol = params[:symbol].upcase
@@ -16,11 +16,10 @@ class PriceChannel < ApplicationCable::Channel
 
   def follow(data)
     # Allow client to dynamically subscribe to specific symbols
-    symbol = data['symbol']&.upcase
-    
+    symbol = data["symbol"]&.upcase
+
     if symbol.present?
       stream_from "prices:#{symbol}"
     end
   end
 end
-

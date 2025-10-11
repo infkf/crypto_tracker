@@ -25,7 +25,7 @@ RSpec.describe Notifications::BaseProvider do
   describe '#send_notification' do
     it 'raises NotImplementedError in base class' do
       base_provider = described_class.new(channel)
-      
+
       expect {
         base_provider.send_notification(alert, trigger)
       }.to raise_error(NotImplementedError, /must implement #send_notification/)
@@ -95,7 +95,7 @@ RSpec.describe Notifications::BaseProvider do
 
     it 'logs error with exception' do
       error = StandardError.new('test exception')
-      
+
       expect(Rails.logger).to receive(:error).with(/test error/)
       expect(Rails.logger).to receive(:error).with(/test exception/)
 
@@ -111,4 +111,3 @@ RSpec.describe Notifications::BaseProvider do
     end
   end
 end
-

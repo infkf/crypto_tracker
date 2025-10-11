@@ -32,21 +32,21 @@ class BinanceWebSocketClient
   def start
     @running = true
     @logger.info "Starting Binance WebSocket Client"
-    
+
     # Load symbols from alerts in database
     load_symbols_from_alerts
-    
+
     # Start EventMachine
     EM.run do
       connect_websocket
-      
+
       # Periodic tasks
       EM.add_periodic_timer(10) { reload_symbols }
       EM.add_periodic_timer(PING_INTERVAL) { send_ping }
-      
+
       # Listen for reload requests from Rails
       start_reload_listener
-      
+
       # Graceful shutdown
       Signal.trap("INT")  { stop }
       Signal.trap("TERM") { stop }
@@ -67,7 +67,7 @@ class BinanceWebSocketClient
 
     # Get all symbols to subscribe
     symbols = @subscribed_symbols.to_a
-    
+
     if symbols.empty?
       @logger.warn "No symbols to subscribe to, will retry in #{RECONNECT_DELAY}s"
       EM.add_timer(RECONNECT_DELAY) { connect_websocket }
@@ -77,9 +77,9 @@ class BinanceWebSocketClient
     # Build combined stream URL
     streams = symbols.map { |symbol| "#{symbol.downcase}@ticker" }.join("/")
     url = "#{BINANCE_WS_URL}/#{streams}"
-    
+
     @logger.info "Connecting to Binance WebSocket: #{symbols.join(', ')}"
-    
+
     @ws = Faye::WebSocket::Client.new(url)
 
     @ws.on :open do |event|
@@ -95,7 +95,7 @@ class BinanceWebSocketClient
       @logger.warn "WebSocket closed: #{event.code} - #{event.reason}"
       publish_status("disconnected")
       @ws = nil
-      
+
       if @running
         @logger.info "Reconnecting in #{RECONNECT_DELAY}s..."
         EM.add_timer(RECONNECT_DELAY) { connect_websocket }
@@ -110,17 +110,17 @@ class BinanceWebSocketClient
   def handle_message(data)
     begin
       message = JSON.parse(data)
-      
+
       # Binance ticker format
       if message["e"] == "24hrTicker"
         symbol = message["s"]
         price = message["c"].to_f
-        
+
         @last_prices[symbol] = price
-        
+
         # Broadcast price update
         publish_price_update(symbol, price, message)
-        
+
         @logger.debug "#{symbol}: $#{price}"
       end
     rescue JSON::ParserError => e
@@ -167,7 +167,7 @@ class BinanceWebSocketClient
       @logger.debug "Sending ping"
       @last_ping = Time.now
     end
-    
+
     # Publish heartbeat to Redis so health check can monitor
     publish_heartbeat
   end
@@ -183,25 +183,25 @@ class BinanceWebSocketClient
     begin
       # Require Rails environment to access database
       require_relative "../config/environment"
-      
+
       symbols = Alert.distinct.pluck(:symbol)
       old_count = @subscribed_symbols.size
       @subscribed_symbols = Set.new(symbols)
-      
+
       if @subscribed_symbols.size != old_count
         @logger.info "Loaded #{@subscribed_symbols.size} symbols from database: #{@subscribed_symbols.to_a.join(', ')}"
       end
     rescue => e
       @logger.error "Failed to load symbols from database: #{e.message}"
       # Add default symbols if database is unavailable
-      @subscribed_symbols = Set.new(["BTCUSDT", "ETHUSDT", "ADAUSDT"])
+      @subscribed_symbols = Set.new([ "BTCUSDT", "ETHUSDT", "ADAUSDT" ])
     end
   end
 
   def reload_symbols
     old_symbols = @subscribed_symbols.dup
     load_symbols_from_alerts
-    
+
     # If symbols changed, reconnect websocket
     if old_symbols != @subscribed_symbols
       @logger.info "Symbols changed (#{old_symbols.to_a.join(', ')} → #{@subscribed_symbols.to_a.join(', ')}), reconnecting WebSocket"
@@ -217,7 +217,7 @@ class BinanceWebSocketClient
     # Subscribe to reload requests from Rails
     Thread.new do
       reload_redis = Redis.new(url: ENV.fetch("REDIS_URL", "redis://localhost:6379/0"))
-      
+
       reload_redis.subscribe("websocket:reload") do |on|
         on.message do |channel, message|
           @logger.info "Received reload request: #{message}"
@@ -235,4 +235,3 @@ if __FILE__ == $0
   client = BinanceWebSocketClient.new
   client.start
 end
-

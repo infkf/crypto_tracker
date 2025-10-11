@@ -6,7 +6,7 @@ module Notifications
 
       begin
         notification_data = format_message(alert, trigger)
-        
+
         # Broadcast to NotificationChannel
         ActionCable.server.broadcast(
           "notifications",
@@ -25,4 +25,3 @@ module Notifications
     end
   end
 end
-

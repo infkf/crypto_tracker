@@ -6,7 +6,7 @@ RSpec.describe Api::NotificationChannelsController, type: :request do
 
     it 'returns all notification channels' do
       get '/api/notification_channels'
-      
+
       expect(response).to have_http_status(:success)
       json = JSON.parse(response.body)
       expect(json['channels'].size).to eq(3)
@@ -18,7 +18,7 @@ RSpec.describe Api::NotificationChannelsController, type: :request do
 
     it 'returns the channel' do
       get "/api/notification_channels/#{channel.id}"
-      
+
       expect(response).to have_http_status(:success)
       json = JSON.parse(response.body)
       expect(json['channel']['id']).to eq(channel.id)
@@ -78,7 +78,7 @@ RSpec.describe Api::NotificationChannelsController, type: :request do
 
     it 'updates the channel' do
       patch "/api/notification_channels/#{channel.id}", params: update_params
-      
+
       expect(response).to have_http_status(:success)
       expect(channel.reload.name).to eq('Updated Name')
     end
@@ -108,4 +108,3 @@ RSpec.describe Api::NotificationChannelsController, type: :request do
     end
   end
 end
-

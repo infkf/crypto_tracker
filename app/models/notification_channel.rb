@@ -3,8 +3,8 @@ class NotificationChannel < ApplicationRecord
 
   validates :channel_type, presence: true, inclusion: { in: CHANNEL_TYPES }
   validates :name, presence: true
-  validates :enabled, inclusion: { in: [true, false] }
-  
+  validates :enabled, inclusion: { in: [ true, false ] }
+
   validate :validate_channel_config
 
   scope :enabled, -> { where(enabled: true) }
@@ -13,14 +13,14 @@ class NotificationChannel < ApplicationRecord
   # Get the appropriate notification provider instance for this channel
   def provider
     case channel_type
-    when 'browser'
+    when "browser"
       Notifications::BrowserProvider.new(self)
-    when 'log'
+    when "log"
       Notifications::LogProvider.new(self)
-    when 'email'
+    when "email"
       # Future implementation
       raise NotImplementedError, "Email provider not yet implemented"
-    when 'telegram'
+    when "telegram"
       # Future implementation
       raise NotImplementedError, "Telegram provider not yet implemented"
     else
@@ -33,25 +33,24 @@ class NotificationChannel < ApplicationRecord
   def validate_channel_config
     # Channel-specific configuration validation
     case channel_type
-    when 'browser'
+    when "browser"
       # Browser channels don't need additional config
       true
-    when 'log'
+    when "log"
       # Log channels should have a log_path in config
-      if config['log_path'].blank?
+      if config["log_path"].blank?
         errors.add(:config, "must include 'log_path' for log channels")
       end
-    when 'email'
+    when "email"
       # Email channels need recipient
-      if config['recipient'].blank?
+      if config["recipient"].blank?
         errors.add(:config, "must include 'recipient' for email channels")
       end
-    when 'telegram'
+    when "telegram"
       # Telegram needs chat_id
-      if config['chat_id'].blank?
+      if config["chat_id"].blank?
         errors.add(:config, "must include 'chat_id' for telegram channels")
       end
     end
   end
 end
-

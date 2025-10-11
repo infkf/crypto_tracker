@@ -7,4 +7,3 @@ Rails.application.config.after_initialize do
     WebsocketHealthCheckJob.perform_later
   end
 end
-

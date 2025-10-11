@@ -32,4 +32,3 @@ RSpec.describe Notifications::LogProvider do
     end
   end
 end
-

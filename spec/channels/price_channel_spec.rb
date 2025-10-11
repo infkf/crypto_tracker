@@ -31,7 +31,7 @@ RSpec.describe PriceChannel, type: :channel do
 
         expect(subscription).to have_stream_from('prices')
         # Should only have one stream when no symbol is provided
-        expect(subscription.streams).to eq(['prices'])
+        expect(subscription.streams).to eq([ 'prices' ])
       end
     end
   end
@@ -67,4 +67,3 @@ RSpec.describe PriceChannel, type: :channel do
     end
   end
 end
-

@@ -10,6 +10,6 @@ class CreateAlertTriggers < ActiveRecord::Migration[8.0]
     end
 
     add_index :alert_triggers, :triggered_at
-    add_index :alert_triggers, [:alert_id, :triggered_at]
+    add_index :alert_triggers, [ :alert_id, :triggered_at ]
   end
 end

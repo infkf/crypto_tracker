@@ -155,7 +155,7 @@ RSpec.describe PriceFetcher do
 
   describe '#fetch_many' do
     it 'fetches multiple symbols' do
-      symbols = ['BTCUSDT', 'ETHUSDT']
+      symbols = [ 'BTCUSDT', 'ETHUSDT' ]
 
       btc_data = { price: 45000.0, timestamp: Time.current.to_i, data: {} }.to_json
       eth_data = { price: 3000.0, timestamp: Time.current.to_i, data: {} }.to_json
@@ -171,7 +171,7 @@ RSpec.describe PriceFetcher do
     end
 
     it 'filters out failed fetches' do
-      symbols = ['BTCUSDT', 'INVALID']
+      symbols = [ 'BTCUSDT', 'INVALID' ]
 
       btc_data = { price: 45000.0, timestamp: Time.current.to_i, data: {} }.to_json
 
@@ -189,4 +189,3 @@ RSpec.describe PriceFetcher do
     end
   end
 end
-

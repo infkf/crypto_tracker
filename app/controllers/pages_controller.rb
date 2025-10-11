@@ -3,4 +3,3 @@ class PagesController < ApplicationController
     # This will render the React app
   end
 end
-

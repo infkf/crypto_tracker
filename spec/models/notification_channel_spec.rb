@@ -48,4 +48,3 @@ RSpec.describe NotificationChannel, type: :model do
     end
   end
 end
-

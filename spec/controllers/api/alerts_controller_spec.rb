@@ -6,7 +6,7 @@ RSpec.describe Api::AlertsController, type: :request do
 
     it 'returns all alerts' do
       get '/api/alerts'
-      
+
       expect(response).to have_http_status(:success)
       json = JSON.parse(response.body)
       expect(json['alerts'].size).to eq(3)
@@ -69,4 +69,3 @@ RSpec.describe Api::AlertsController, type: :request do
     end
   end
 end
-
