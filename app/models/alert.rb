@@ -54,13 +54,16 @@ class Alert < ApplicationRecord
   end
 
   # Record that the alert was triggered
-  # Automatically disables the alert after triggering
+  # Alert remains enabled and can trigger again on next crossing
   def record_trigger!(price)
     update!(
       last_triggered_at: Time.current,
-      last_price: price,
-      enabled: false  # Auto-disable after trigger
+      last_price: price
     )
+    
+    # Update Redis cache with trigger price to prevent immediate retriggering
+    set_last_price_in_redis(price)
+    
     alert_triggers.create!(triggered_at: Time.current, price: price, notification_status: "pending")
   end
 

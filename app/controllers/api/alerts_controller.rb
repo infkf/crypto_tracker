@@ -51,7 +51,7 @@ module Api
     end
 
     def alert_params
-      params.require(:alert).permit(:symbol, :threshold_price, :direction)
+      params.require(:alert).permit(:symbol, :threshold_price, :direction, :enabled)
     end
 
     def alert_json(alert)

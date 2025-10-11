@@ -57,6 +57,40 @@ RSpec.describe Api::AlertsController, type: :request do
   end
 
 
+  describe 'PATCH /api/alerts/:id' do
+    let!(:alert) { create(:alert, enabled: true) }
+
+    context 'with valid params' do
+      it 'updates the alert' do
+        patch "/api/alerts/#{alert.id}", params: {
+          alert: { threshold_price: 50000 }
+        }
+
+        expect(response).to have_http_status(:success)
+        expect(alert.reload.threshold_price.to_f).to eq(50000)
+      end
+
+      it 'allows toggling enabled status' do
+        patch "/api/alerts/#{alert.id}", params: {
+          alert: { enabled: false }
+        }
+
+        expect(response).to have_http_status(:success)
+        expect(alert.reload.enabled).to be false
+      end
+    end
+
+    context 'with invalid params' do
+      it 'returns errors' do
+        patch "/api/alerts/#{alert.id}", params: {
+          alert: { threshold_price: -100 }
+        }
+
+        expect(response).to have_http_status(:unprocessable_entity)
+      end
+    end
+  end
+
   describe 'DELETE /api/alerts/:id' do
     let!(:alert) { create(:alert) }
 

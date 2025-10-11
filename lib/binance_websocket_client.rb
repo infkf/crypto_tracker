@@ -10,6 +10,7 @@ require "eventmachine"
 require "redis"
 require "json"
 require "logger"
+require "set"
 
 class BinanceWebSocketClient
   BINANCE_WS_URL = "wss://stream.binance.com:9443/ws"

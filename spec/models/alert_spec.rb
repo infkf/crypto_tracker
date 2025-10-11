@@ -161,10 +161,12 @@ RSpec.describe Alert, type: :model do
       }.to change { alert.alert_triggers.count }.by(1)
     end
 
-    it 'automatically disables the alert' do
+    it 'keeps the alert enabled for future triggers' do
       expect {
         alert.record_trigger!(trigger_price)
-      }.to change { alert.reload.enabled }.from(true).to(false)
+      }.not_to change { alert.reload.enabled }
+      
+      expect(alert.reload.enabled).to be true
     end
   end
 

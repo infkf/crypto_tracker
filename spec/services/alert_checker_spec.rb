@@ -24,9 +24,9 @@ RSpec.describe AlertChecker do
         expect(alert.reload.last_triggered_at).to be_present
       end
 
-      it 'disables the alert' do
+      it 'keeps the alert enabled for future triggers' do
         AlertChecker.check(symbol, current_price)
-        expect(alert.reload.enabled).to be false
+        expect(alert.reload.enabled).to be true
       end
     end
 
@@ -82,9 +82,9 @@ RSpec.describe AlertChecker do
         end
         threads.each(&:join)
 
-        # Should only create one trigger due to locking + auto-disable
+        # Should only create one trigger due to locking + 5-second cooldown
         expect(alert.alert_triggers.count).to eq(1)
-        expect(alert.reload.enabled).to be false
+        expect(alert.reload.enabled).to be true
       end
     end
   end

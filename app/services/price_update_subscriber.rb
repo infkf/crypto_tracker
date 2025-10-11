@@ -6,7 +6,8 @@ class PriceUpdateSubscriber
   end
 
   def initialize
-    @redis = Redis.new(url: ENV.fetch("REDIS_URL", "redis://localhost:6379/0"))
+    @redis_subscriber = Redis.new(url: ENV.fetch("REDIS_URL", "redis://localhost:6379/0"))
+    @redis_writer = Redis.new(url: ENV.fetch("REDIS_URL", "redis://localhost:6379/0"))
     @running = false
     @thread = nil
   end
@@ -19,7 +20,7 @@ class PriceUpdateSubscriber
 
     @thread = Thread.new do
       begin
-        @redis.subscribe(REDIS_CHANNEL) do |on|
+        @redis_subscriber.subscribe(REDIS_CHANNEL) do |on|
           on.message do |_channel, message|
             break unless @running
             handle_price_update(message)
@@ -36,7 +37,8 @@ class PriceUpdateSubscriber
         Rails.logger.error "Price subscriber error: #{e.message}"
         Rails.logger.error e.backtrace.join("\n")
       ensure
-        @redis.close if @redis
+        @redis_subscriber.close if @redis_subscriber
+        @redis_writer.close if @redis_writer
         Rails.logger.info "Price Update Subscriber stopped"
       end
     end
@@ -59,7 +61,7 @@ class PriceUpdateSubscriber
         r.close
       end
 
-      @redis.unsubscribe if @redis
+      @redis_subscriber.unsubscribe if @redis_subscriber
     rescue => e
       Rails.logger.error "Error during unsubscribe: #{e.message}"
     end
@@ -81,6 +83,9 @@ class PriceUpdateSubscriber
 
     return unless symbol && price
 
+    # Cache the price so API requests don't hit Binance
+    cache_price(symbol, price, data["timestamp"], data["data"])
+
     # Broadcast to Action Cable for real-time UI updates
     ActionCable.server.broadcast("prices", {
       symbol: symbol,
@@ -96,5 +101,25 @@ class PriceUpdateSubscriber
   rescue => e
     Rails.logger.error "Error handling price update: #{e.message}"
     Rails.logger.error e.backtrace.join("\n")
+  end
+
+  def cache_price(symbol, price, timestamp, data)
+    # Cache with the same key format that PriceFetcher expects
+    # Use separate writer connection - subscriber connection is blocked in SUBSCRIBE mode
+    cache_key = "price:#{symbol}"
+    cache_data = {
+      "price" => price,
+      "timestamp" => timestamp,
+      "data" => data
+    }.to_json
+
+    # Use same TTL as PriceFetcher (60 seconds)
+    @redis_writer.setex(cache_key, 60, cache_data)
+
+    # Also cache as stale fallback (1 hour)
+    stale_key = "stale_price:#{symbol}"
+    @redis_writer.setex(stale_key, 3600, cache_data)
+  rescue => e
+    Rails.logger.error "Failed to cache price for #{symbol}: #{e.message}"
   end
 end
