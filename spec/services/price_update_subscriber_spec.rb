@@ -177,4 +177,103 @@ RSpec.describe PriceUpdateSubscriber do
       }.not_to raise_error
     end
   end
+
+  describe 'error resilience' do
+    let(:subscriber) { described_class.new }
+
+    before do
+      allow(redis_subscriber).to receive(:subscribe)
+      allow(redis_subscriber).to receive(:unsubscribe)
+    end
+
+    it 'handles Redis connection errors with retry' do
+      attempts = 0
+      allow(redis_subscriber).to receive(:subscribe) do
+        attempts += 1
+        if attempts == 1
+          raise Redis::BaseConnectionError.new('Connection lost')
+        else
+          # Second attempt succeeds (after retry)
+          nil
+        end
+      end
+
+      expect(Rails.logger).to receive(:error).with(/Redis connection error/)
+      
+      # Start in background to avoid blocking test
+      subscriber.start
+      
+      # Give it time to process
+      sleep 0.1
+      
+      subscriber.stop
+    end
+
+    it 'logs errors and backtrace on unexpected errors' do
+      allow(redis_subscriber).to receive(:subscribe).and_raise(StandardError.new('Unexpected'))
+      
+      expect(Rails.logger).to receive(:error).with(/Price subscriber error/)
+      expect(Rails.logger).to receive(:error).with(anything) # backtrace
+      
+      subscriber.start
+      sleep 0.1
+      subscriber.stop
+    end
+
+    it 'handles ensure block execution' do
+      allow(redis_subscriber).to receive(:subscribe).and_raise(StandardError.new('Error'))
+      allow(Rails.logger).to receive(:info)
+      
+      subscriber.start
+      sleep 0.1
+      
+      expect { subscriber.stop }.not_to raise_error
+      sleep 0.2
+    end
+
+    it 'handles errors during unsubscribe gracefully' do
+      subscriber.start
+      
+      allow(redis_subscriber).to receive(:unsubscribe).and_raise(Redis::BaseError.new('Unsubscribe failed'))
+      
+      expect(Rails.logger).to receive(:error).with(/Error during unsubscribe/)
+      expect { subscriber.stop }.not_to raise_error
+    end
+
+    it 'waits for thread to finish with timeout' do
+      subscriber.start
+      thread = subscriber.instance_variable_get(:@thread)
+      
+      expect(thread).to receive(:join).with(5)
+      
+      subscriber.stop
+    end
+
+    it 'handles error in price update with backtrace' do
+      allow(ActionCable.server).to receive(:broadcast).and_raise(StandardError.new('Broadcast failed'))
+      allow(redis_writer).to receive(:setex)
+      
+      message = {
+        symbol: 'BTCUSDT',
+        price: 50000,
+        timestamp: Time.current.to_i,
+        data: {}
+      }.to_json
+      
+      expect(Rails.logger).to receive(:error).with(/Error handling price update/)
+      expect(Rails.logger).to receive(:error).with(anything) # backtrace
+      
+      subscriber.send(:handle_price_update, message)
+    end
+  end
+
+  describe '.start class method' do
+    it 'creates instance and starts it' do
+      instance = instance_double(described_class)
+      allow(described_class).to receive(:new).and_return(instance)
+      expect(instance).to receive(:start)
+      
+      described_class.start
+    end
+  end
 end

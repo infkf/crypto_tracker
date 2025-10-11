@@ -125,5 +125,29 @@ RSpec.describe Api::PricesController, type: :request do
         expect(json['error']).to eq('Price not found or unavailable')
       end
     end
+
+    context 'when fetcher raises error' do
+      it 'handles error gracefully' do
+        allow(fetcher).to receive(:fetch).and_raise(StandardError, 'Redis error')
+
+        get '/api/prices/BTCUSDT'
+
+        expect(response).to have_http_status(:internal_server_error)
+        json = JSON.parse(response.body)
+        expect(json['error']).to eq('Failed to fetch price')
+      end
+    end
+  end
+
+  describe 'error handling in index' do
+    it 'handles errors gracefully' do
+      allow(Alert).to receive(:distinct).and_raise(StandardError, 'Database error')
+
+      get '/api/prices'
+
+      expect(response).to have_http_status(:internal_server_error)
+      json = JSON.parse(response.body)
+      expect(json['error']).to eq('Failed to fetch prices')
+    end
   end
 end

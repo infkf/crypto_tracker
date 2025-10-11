@@ -187,5 +187,107 @@ RSpec.describe PriceFetcher do
       expect(results.size).to eq(1)
       expect(results[0][:symbol]).to eq('BTCUSDT')
     end
+
+    it 'handles empty symbol list' do
+      results = fetcher.fetch_many([])
+      expect(results).to eq([])
+    end
+  end
+
+  describe 'error handling' do
+    before do
+      allow(redis).to receive(:get).and_return(nil)
+      allow(redis).to receive(:setex)
+    end
+
+    it 'handles network errors' do
+      stub_request(:get, "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT")
+        .to_raise(SocketError.new('Connection refused'))
+
+      allow(redis).to receive(:get).with('stale_price:BTCUSDT').and_return(nil)
+
+      result = fetcher.fetch('BTCUSDT')
+      expect(result).to be_nil
+    end
+
+    it 'handles connection refused' do
+      stub_request(:get, "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT")
+        .to_raise(Errno::ECONNREFUSED)
+
+      allow(redis).to receive(:get).with('stale_price:BTCUSDT').and_return(nil)
+
+      result = fetcher.fetch('BTCUSDT')
+      expect(result).to be_nil
+    end
+
+    it 'handles invalid JSON response' do
+      stub_request(:get, "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT")
+        .to_return(status: 200, body: 'not json')
+
+      allow(redis).to receive(:get).with('stale_price:BTCUSDT').and_return(nil)
+
+      result = fetcher.fetch('BTCUSDT')
+      expect(result).to be_nil
+    end
+
+    it 'handles server errors (500)' do
+      stub_request(:get, "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT")
+        .to_return(status: 500, body: 'Internal Server Error')
+
+      allow(redis).to receive(:get).with('stale_price:BTCUSDT').and_return(nil)
+
+      result = fetcher.fetch('BTCUSDT')
+      expect(result).to be_nil
+    end
+
+    it 'handles unexpected response codes' do
+      stub_request(:get, "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT")
+        .to_return(status: 301, body: 'Moved Permanently')
+
+      allow(redis).to receive(:get).with('stale_price:BTCUSDT').and_return(nil)
+
+      result = fetcher.fetch('BTCUSDT')
+      expect(result).to be_nil
+    end
+
+    it 'handles invalid JSON in stale cache' do
+      stub_request(:get, "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT")
+        .to_return(status: 500)
+
+      allow(redis).to receive(:get).with('price:BTCUSDT').and_return(nil)
+      allow(redis).to receive(:get).with('stale_price:BTCUSDT').and_return('invalid json')
+
+      result = fetcher.fetch('BTCUSDT')
+      expect(result).to be_nil
+    end
+
+    it 'handles Redis cache errors gracefully' do
+      stub_request(:get, "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT")
+        .to_return(
+          status: 200,
+          body: { symbol: 'BTCUSDT', price: '45000.0' }.to_json
+        )
+
+      allow(redis).to receive(:get).and_return(nil)
+      allow(redis).to receive(:setex).and_raise(Redis::BaseError.new('Cache write failed'))
+
+      # Should still return the result even if caching fails
+      result = fetcher.fetch('BTCUSDT')
+      expect(result[:price]).to eq(45000.0)
+    end
+
+    it 'normalizes symbol to uppercase' do
+      stub_request(:get, "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT")
+        .to_return(
+          status: 200,
+          body: { symbol: 'BTCUSDT', price: '45000.0' }.to_json
+        )
+
+      allow(redis).to receive(:get).and_return(nil)
+      allow(redis).to receive(:setex)
+
+      result = fetcher.fetch('btcusdt')
+      expect(result[:symbol]).to eq('BTCUSDT')
+    end
   end
 end

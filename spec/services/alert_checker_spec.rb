@@ -65,6 +65,46 @@ RSpec.describe AlertChecker do
           AlertChecker.check(symbol, current_price)
         }.not_to change { alert.alert_triggers.count }
       end
+
+      it 'does not update last_price' do
+        alert.set_last_price_in_redis(44000)
+        
+        AlertChecker.check(symbol, current_price)
+        
+        expect(alert.get_last_price_from_redis).to eq(44000)
+      end
+    end
+
+    context 'with different symbols' do
+      let!(:btc_alert) { create(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'up', enabled: true) }
+      let!(:eth_alert) { create(:alert, symbol: 'ETHUSDT', threshold_price: 3000, direction: 'up', enabled: true) }
+
+      before do
+        btc_alert.set_last_price_in_redis(44000)
+        eth_alert.set_last_price_in_redis(2900)
+      end
+
+      it 'only checks alerts for the specified symbol' do
+        AlertChecker.check('BTCUSDT', 45100)
+        
+        expect(btc_alert.alert_triggers.count).to eq(1)
+        expect(eth_alert.alert_triggers.count).to eq(0)
+      end
+    end
+
+    context 'when check_alert raises an error' do
+      let!(:alert) { create(:alert, symbol: symbol, enabled: true) }
+
+      before do
+        alert.set_last_price_in_redis(44000)
+      end
+
+      it 'handles error gracefully and continues' do
+        allow(alert).to receive(:should_trigger?).and_raise(StandardError, 'Redis error')
+        allow(Alert).to receive_message_chain(:enabled, :for_symbol).and_return([alert])
+
+        expect { AlertChecker.check(symbol, current_price) }.not_to raise_error
+      end
     end
 
     context 'with concurrent checks (race condition)' do

@@ -124,8 +124,8 @@ bundle exec rspec # Run tests
 
 ## Testing
 
-- **Coverage**: 64%
-- **Tests**: 150 examples
+- **Coverage**: 67.75%
+- **Tests**: 222 examples
 - Run: `bundle exec rspec`
 
 ## Monitoring
@@ -154,15 +154,3 @@ bundle exec rspec # Run tests
    ```
 
 3. Seed: `NotificationChannel.create!(channel_type: 'my_provider', name: 'My Service')`
-
-## Known Issues
-
-- 5-process architecture (can consolidate to 2 in production)
-- Custom EventMachine WebSocket client (250+ LOC)
-- Health check job restart mechanism (brittle)
-
-See inline comments for technical debt details.
-
-## License
-
-MIT

@@ -17,10 +17,41 @@ RSpec.describe Notifications::BrowserProvider do
       expect(result).to be true
     end
 
+    it 'includes formatted message data' do
+      expect(ActionCable.server).to receive(:broadcast).with(
+        "notifications",
+        hash_including(
+          type: "alert",
+          data: hash_including(
+            symbol: 'BTCUSDT',
+            current_price: 45100.0,
+            threshold: 45000.0,
+            direction: 'up'
+          )
+        )
+      )
+
+      provider.send_notification(alert, trigger)
+    end
+
     context 'when channel is disabled' do
       before { channel.update(enabled: false) }
 
       it 'returns false' do
+        result = provider.send_notification(alert, trigger)
+        expect(result).to be false
+      end
+
+      it 'does not broadcast' do
+        expect(ActionCable.server).not_to receive(:broadcast)
+        provider.send_notification(alert, trigger)
+      end
+    end
+
+    context 'when broadcast fails' do
+      it 'handles error gracefully' do
+        allow(ActionCable.server).to receive(:broadcast).and_raise(StandardError, 'Connection error')
+
         result = provider.send_notification(alert, trigger)
         expect(result).to be false
       end

@@ -23,6 +23,12 @@ RSpec.describe Api::NotificationChannelsController, type: :request do
       json = JSON.parse(response.body)
       expect(json['channel']['id']).to eq(channel.id)
     end
+
+    it 'returns 404 for non-existent channel' do
+      get '/api/notification_channels/99999'
+
+      expect(response).to have_http_status(:not_found)
+    end
   end
 
   describe 'POST /api/notification_channels' do
@@ -59,7 +65,7 @@ RSpec.describe Api::NotificationChannelsController, type: :request do
       it 'returns errors' do
         post '/api/notification_channels', params: invalid_params
 
-        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response).to have_http_status(:unprocessable_content)
         json = JSON.parse(response.body)
         expect(json['errors']).to be_present
       end
@@ -68,31 +74,68 @@ RSpec.describe Api::NotificationChannelsController, type: :request do
 
   describe 'PATCH /api/notification_channels/:id' do
     let(:channel) { create(:notification_channel) }
-    let(:update_params) do
-      {
-        notification_channel: {
-          name: 'Updated Name'
+
+    context 'with valid params' do
+      let(:update_params) do
+        {
+          notification_channel: {
+            name: 'Updated Name'
+          }
         }
-      }
+      end
+
+      it 'updates the channel' do
+        patch "/api/notification_channels/#{channel.id}", params: update_params
+
+        expect(response).to have_http_status(:success)
+        expect(channel.reload.name).to eq('Updated Name')
+      end
     end
 
-    it 'updates the channel' do
-      patch "/api/notification_channels/#{channel.id}", params: update_params
+    context 'with invalid params' do
+      it 'returns errors' do
+        patch "/api/notification_channels/#{channel.id}", params: {
+          notification_channel: { name: '' }
+        }
 
-      expect(response).to have_http_status(:success)
-      expect(channel.reload.name).to eq('Updated Name')
+        expect(response).to have_http_status(:unprocessable_content)
+      end
+    end
+
+    it 'returns 404 for non-existent channel' do
+      patch '/api/notification_channels/99999', params: {
+        notification_channel: { name: 'Test' }
+      }
+
+      expect(response).to have_http_status(:not_found)
     end
   end
 
   describe 'POST /api/notification_channels/:id/toggle' do
     let(:channel) { create(:notification_channel, enabled: true) }
 
-    it 'toggles the enabled status' do
+    it 'toggles enabled from true to false' do
       expect {
         post "/api/notification_channels/#{channel.id}/toggle"
       }.to change { channel.reload.enabled }.from(true).to(false)
 
       expect(response).to have_http_status(:success)
+    end
+
+    it 'toggles enabled from false to true' do
+      channel.update(enabled: false)
+
+      expect {
+        post "/api/notification_channels/#{channel.id}/toggle"
+      }.to change { channel.reload.enabled }.from(false).to(true)
+
+      expect(response).to have_http_status(:success)
+    end
+
+    it 'returns 404 for non-existent channel' do
+      post '/api/notification_channels/99999/toggle'
+
+      expect(response).to have_http_status(:not_found)
     end
   end
 
@@ -105,6 +148,12 @@ RSpec.describe Api::NotificationChannelsController, type: :request do
       }.to change(NotificationChannel, :count).by(-1)
 
       expect(response).to have_http_status(:no_content)
+    end
+
+    it 'returns 404 for non-existent channel' do
+      delete '/api/notification_channels/99999'
+
+      expect(response).to have_http_status(:not_found)
     end
   end
 end

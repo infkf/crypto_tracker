@@ -23,7 +23,7 @@ module Api
       if alert.save
         render json: { alert: alert_json(alert) }, status: :created
       else
-        render json: { errors: alert.errors.full_messages }, status: :unprocessable_entity
+        render json: { errors: alert.errors.full_messages }, status: :unprocessable_content
       end
     end
 
@@ -32,7 +32,7 @@ module Api
       if @alert.update(alert_params)
         render json: { alert: alert_json(@alert) }
       else
-        render json: { errors: @alert.errors.full_messages }, status: :unprocessable_entity
+        render json: { errors: @alert.errors.full_messages }, status: :unprocessable_content
       end
     end
 

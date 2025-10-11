@@ -63,5 +63,20 @@ RSpec.describe Api::SymbolsController, type: :request do
         expect(json['symbols']).to eq([])
       end
     end
+
+    context 'when config file has symbols' do
+      before do
+        allow(YAML).to receive(:load_file).and_return({
+          'available_symbols' => %w[BTCUSDT ETHUSDT]
+        })
+      end
+
+      it 'returns symbols from config' do
+        get '/api/symbols'
+
+        json = JSON.parse(response.body)
+        expect(json['symbols']).to eq(%w[BTCUSDT ETHUSDT])
+      end
+    end
   end
 end

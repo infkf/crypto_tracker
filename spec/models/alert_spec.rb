@@ -19,9 +19,28 @@ RSpec.describe Alert, type: :model do
     it 'validates uniqueness of symbol, threshold_price, and direction' do
       create(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'up')
       duplicate = build(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'up')
-
+      
       expect(duplicate).not_to be_valid
       expect(duplicate.errors[:symbol]).to be_present
+    end
+
+    it 'allows same symbol with different threshold' do
+      create(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'up')
+      different = build(:alert, symbol: 'BTCUSDT', threshold_price: 50000, direction: 'up')
+      
+      expect(different).to be_valid
+    end
+
+    it 'allows same symbol with different direction' do
+      create(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'up')
+      different = build(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'down')
+      
+      expect(different).to be_valid
+    end
+
+    it 'normalizes symbol to uppercase' do
+      alert = create(:alert, symbol: 'btcusdt')
+      expect(alert.symbol).to eq('BTCUSDT')
     end
   end
 
@@ -33,9 +52,45 @@ RSpec.describe Alert, type: :model do
     let!(:enabled_alert) { create(:alert, enabled: true) }
     let!(:disabled_alert) { create(:alert, :disabled) }
 
-    it 'returns enabled alerts' do
-      expect(Alert.enabled).to include(enabled_alert)
-      expect(Alert.enabled).not_to include(disabled_alert)
+    describe '.enabled' do
+      it 'returns enabled alerts' do
+        expect(Alert.enabled).to include(enabled_alert)
+        expect(Alert.enabled).not_to include(disabled_alert)
+      end
+    end
+
+    describe '.for_symbol' do
+      let!(:btc_alert) { create(:alert, symbol: 'BTCUSDT') }
+      let!(:eth_alert) { create(:alert, symbol: 'ETHUSDT') }
+
+      it 'returns alerts for specific symbol' do
+        expect(Alert.for_symbol('BTCUSDT')).to include(btc_alert)
+        expect(Alert.for_symbol('BTCUSDT')).not_to include(eth_alert)
+      end
+
+      it 'upcases the symbol' do
+        expect(Alert.for_symbol('btcusdt')).to include(btc_alert)
+      end
+    end
+
+    describe '.up_direction' do
+      let!(:up_alert) { create(:alert, direction: 'up') }
+      let!(:down_alert) { create(:alert, direction: 'down') }
+
+      it 'returns only up alerts' do
+        expect(Alert.up_direction).to include(up_alert)
+        expect(Alert.up_direction).not_to include(down_alert)
+      end
+    end
+
+    describe '.down_direction' do
+      let!(:up_alert) { create(:alert, direction: 'up') }
+      let!(:down_alert) { create(:alert, direction: 'down') }
+
+      it 'returns only down alerts' do
+        expect(Alert.down_direction).to include(down_alert)
+        expect(Alert.down_direction).not_to include(up_alert)
+      end
     end
   end
 
@@ -138,6 +193,28 @@ RSpec.describe Alert, type: :model do
         expect(alert.should_trigger?(45100)).to be true
       end
     end
+
+    context 'with nil current price' do
+      let(:alert) { create(:alert) }
+
+      it 'returns false' do
+        expect(alert.should_trigger?(nil)).to be false
+      end
+    end
+
+    context 'with invalid direction (edge case)' do
+      let(:alert) { create(:alert, threshold_price: 45000) }
+
+      before do
+        alert.set_last_price_in_redis(44000)
+        # Directly bypass validation to test the else branch
+        alert.update_column(:direction, 'invalid')
+      end
+
+      it 'returns false for invalid direction' do
+        expect(alert.should_trigger?(45100)).to be false
+      end
+    end
   end
 
   describe '#record_trigger!' do
@@ -155,6 +232,11 @@ RSpec.describe Alert, type: :model do
       expect(alert.reload.last_price).to eq(trigger_price)
     end
 
+    it 'updates last_price in Redis cache' do
+      alert.record_trigger!(trigger_price)
+      expect(alert.get_last_price_from_redis).to eq(trigger_price)
+    end
+
     it 'creates an alert_trigger record' do
       expect {
         alert.record_trigger!(trigger_price)
@@ -167,6 +249,12 @@ RSpec.describe Alert, type: :model do
       }.not_to change { alert.reload.enabled }
       
       expect(alert.reload.enabled).to be true
+    end
+
+    it 'sets trigger notification status to pending' do
+      alert.record_trigger!(trigger_price)
+      trigger = alert.alert_triggers.last
+      expect(trigger.notification_status).to eq('pending')
     end
   end
 
@@ -214,6 +302,29 @@ RSpec.describe Alert, type: :model do
 
         # Key should be cleaned up
         expect(alert.get_last_price_from_redis).to be_nil
+      end
+
+      it 'handles Redis errors gracefully' do
+        alert.set_last_price_in_redis(50000)
+        
+        allow_any_instance_of(Redis).to receive(:del).and_raise(Redis::BaseError)
+
+        expect { alert.destroy }.not_to raise_error
+      end
+    end
+
+    describe 'error handling' do
+      it 'handles Redis errors in get_last_price_from_redis' do
+        allow_any_instance_of(Redis).to receive(:get).and_raise(Redis::BaseError)
+
+        result = alert.get_last_price_from_redis
+        expect(result).to be_nil
+      end
+
+      it 'handles Redis errors in set_last_price_in_redis' do
+        allow_any_instance_of(Redis).to receive(:setex).and_raise(Redis::BaseError)
+
+        expect { alert.set_last_price_in_redis(50000) }.not_to raise_error
       end
     end
   end

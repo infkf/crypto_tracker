@@ -20,5 +20,11 @@ FactoryBot.define do
       name { "Email Notifications" }
       config { { "recipient" => "user@example.com" } }
     end
+
+    trait :telegram_channel do
+      channel_type { "telegram" }
+      name { "Telegram Notifications" }
+      config { { "chat_id" => "123456789" } }
+    end
   end
 end
