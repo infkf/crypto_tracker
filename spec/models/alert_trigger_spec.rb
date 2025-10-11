@@ -39,25 +39,25 @@ RSpec.describe AlertTrigger, type: :model do
 
     describe '.recent' do
       it 'returns triggers in descending order' do
-        expect(AlertTrigger.recent).to eq([trigger2, trigger3, trigger1])
+        expect(AlertTrigger.recent).to eq([ trigger2, trigger3, trigger1 ])
       end
     end
 
     describe '.pending' do
       it 'returns only pending triggers' do
-        expect(AlertTrigger.pending).to eq([trigger2])
+        expect(AlertTrigger.pending).to eq([ trigger2 ])
       end
     end
 
     describe '.sent' do
       it 'returns only sent triggers' do
-        expect(AlertTrigger.sent).to eq([trigger1])
+        expect(AlertTrigger.sent).to eq([ trigger1 ])
       end
     end
 
     describe '.failed' do
       it 'returns only failed triggers' do
-        expect(AlertTrigger.failed).to eq([trigger3])
+        expect(AlertTrigger.failed).to eq([ trigger3 ])
       end
     end
   end
@@ -92,4 +92,3 @@ RSpec.describe AlertTrigger, type: :model do
     end
   end
 end
-

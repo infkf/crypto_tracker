@@ -68,9 +68,9 @@ RSpec.describe AlertChecker do
 
       it 'does not update last_price' do
         alert.set_last_price_in_redis(44000)
-        
+
         AlertChecker.check(symbol, current_price)
-        
+
         expect(alert.get_last_price_from_redis).to eq(44000)
       end
     end
@@ -86,7 +86,7 @@ RSpec.describe AlertChecker do
 
       it 'only checks alerts for the specified symbol' do
         AlertChecker.check('BTCUSDT', 45100)
-        
+
         expect(btc_alert.alert_triggers.count).to eq(1)
         expect(eth_alert.alert_triggers.count).to eq(0)
       end
@@ -101,7 +101,7 @@ RSpec.describe AlertChecker do
 
       it 'handles error gracefully and continues' do
         allow(alert).to receive(:should_trigger?).and_raise(StandardError, 'Redis error')
-        allow(Alert).to receive_message_chain(:enabled, :for_symbol).and_return([alert])
+        allow(Alert).to receive_message_chain(:enabled, :for_symbol).and_return([ alert ])
 
         expect { AlertChecker.check(symbol, current_price) }.not_to raise_error
       end

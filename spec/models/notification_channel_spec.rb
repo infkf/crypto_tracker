@@ -95,7 +95,7 @@ RSpec.describe NotificationChannel, type: :model do
     it 'raises ArgumentError for unknown channel type' do
       channel = build(:notification_channel, channel_type: 'unknown')
       channel.save(validate: false)
-      
+
       expect { channel.provider }.to raise_error(ArgumentError, /Unknown channel type/)
     end
   end

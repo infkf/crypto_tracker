@@ -19,7 +19,7 @@ RSpec.describe Alert, type: :model do
     it 'validates uniqueness of symbol, threshold_price, and direction' do
       create(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'up')
       duplicate = build(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'up')
-      
+
       expect(duplicate).not_to be_valid
       expect(duplicate.errors[:symbol]).to be_present
     end
@@ -27,14 +27,14 @@ RSpec.describe Alert, type: :model do
     it 'allows same symbol with different threshold' do
       create(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'up')
       different = build(:alert, symbol: 'BTCUSDT', threshold_price: 50000, direction: 'up')
-      
+
       expect(different).to be_valid
     end
 
     it 'allows same symbol with different direction' do
       create(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'up')
       different = build(:alert, symbol: 'BTCUSDT', threshold_price: 45000, direction: 'down')
-      
+
       expect(different).to be_valid
     end
 
@@ -247,7 +247,7 @@ RSpec.describe Alert, type: :model do
       expect {
         alert.record_trigger!(trigger_price)
       }.not_to change { alert.reload.enabled }
-      
+
       expect(alert.reload.enabled).to be true
     end
 
@@ -306,7 +306,7 @@ RSpec.describe Alert, type: :model do
 
       it 'handles Redis errors gracefully' do
         alert.set_last_price_in_redis(50000)
-        
+
         allow_any_instance_of(Redis).to receive(:del).and_raise(Redis::BaseError)
 
         expect { alert.destroy }.not_to raise_error

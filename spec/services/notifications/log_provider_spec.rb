@@ -34,14 +34,14 @@ RSpec.describe Notifications::LogProvider do
 
     it 'creates log directory if missing' do
       custom_path = Rails.root.join('tmp', 'nested', 'dir', 'alerts.log')
-      custom_channel = create(:notification_channel, channel_type: 'log', 
+      custom_channel = create(:notification_channel, channel_type: 'log',
                               config: { 'log_path' => custom_path.to_s })
       custom_provider = described_class.new(custom_channel)
 
       custom_provider.send_notification(alert, trigger)
 
       expect(File.exist?(custom_path)).to be true
-      
+
       # Cleanup
       FileUtils.rm_rf(Rails.root.join('tmp', 'nested'))
     end

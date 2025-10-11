@@ -60,10 +60,10 @@ class Alert < ApplicationRecord
       last_triggered_at: Time.current,
       last_price: price
     )
-    
+
     # Update Redis cache with trigger price to prevent immediate retriggering
     set_last_price_in_redis(price)
-    
+
     alert_triggers.create!(triggered_at: Time.current, price: price, notification_status: "pending")
   end
 
