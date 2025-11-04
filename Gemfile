@@ -14,7 +14,7 @@ gem "jsbundling-rails"
 gem "jbuilder"
 
 # Background job processing with Sidekiq
-gem "sidekiq", "~> 7.0"
+gem "sidekiq", "~> 8.0"
 
 # Redis for Action Cable and Sidekiq
 gem "redis", "~> 5.0"
